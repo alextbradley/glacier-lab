@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GO Glacier Lab</title>
+  <meta name="description" content="Calibrate the GO glacier model on a WGMS reference glacier with ERA5 and Hugonnet et al. (2021), then project it into the future with your own climate scenarios.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f5c45'/%3E%3Cpath d='M5 24 L13 10 L17 16 L20 12 L27 24 Z' fill='%23e6f0ec'/%3E%3Cpath d='M13 10 L15.5 14.3 L13.7 15.6 L12 13.3 Z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="simple">
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="GO Glacier Lab">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path class="m1" d="M5 24 L13 10 L17 16 L20 12 L27 24 Z"/><path class="m2" d="M13 10 L15.5 14.3 L13.7 15.6 L12 13.3 Z"/></svg>
+      <span class="brand-text"><span class="brand-name">GO Glacier Lab</span><span class="brand-sub">Energy balance · volume–area scaling</span></span>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="Workflow">
+      <button class="tab" role="tab" data-tab="calibrate" aria-selected="true"><span class="tab-num">1</span>Calibrate<span class="tab-hint">2000–2020</span></button>
+      <button class="tab" role="tab" data-tab="project" aria-selected="false"><span class="tab-num">2</span>Project<span class="tab-hint">your scenarios</span></button>
+    </nav>
+    <div class="top-actions">
+      <div class="seg view-toggle" id="view-mode" role="radiogroup" aria-label="Level of detail">
+        <button data-v="simple" aria-pressed="true" title="Just the essentials">Simple</button>
+        <button data-v="detailed" aria-pressed="false" title="All diagnostics and options">Detailed</button>
+      </div>
+      <button id="glacier-btn" class="glacier-btn" title="Choose a reference glacier">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <span><span id="glacier-btn-name">Loading…</span><span id="glacier-btn-sub" class="glacier-btn-sub"></span></span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+      </button>
+      <button id="share-btn" class="icon-btn" title="Copy a link to this glacier and these parameters"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+      <button id="about-btn" class="icon-btn" title="About the model and data"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+      <button id="theme-btn" class="icon-btn" title="Light / dark"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Controls">
+
+      <!-- Calibration forcing -->
+      <section class="card" data-only="calibrate">
+        <div class="card-h">
+          <h3>Historical climate</h3>
+          <span class="card-tag">forcing 1995–2020</span>
+        </div>
+        <div class="seg" role="radiogroup" id="cal-source">
+          <button data-v="era5" aria-pressed="true">ERA5 reanalysis</button>
+          <button data-v="upload" aria-pressed="false">My own data</button>
+        </div>
+        <div id="cal-era5" class="src-body">
+          <p class="note" id="era5-note">Monthly ERA5 at the nearest grid cell, shifted to the glacier's median elevation with a 6.5 K km⁻¹ lapse rate.</p>
+          <a class="link-btn" id="era5-download" href="#" download><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download this record as CSV</a>
+        </div>
+        <div id="cal-upload" class="src-body" hidden>
+          <label class="drop" id="cal-drop">
+            <input type="file" accept=".csv,.txt,text/csv" id="cal-file">
+            <svg viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 19h14"/></svg>
+            <span><b>Drop a CSV</b> or click to browse</span>
+            <small>Monthly temperature &amp; precipitation, covering 2000–2020</small>
+          </label>
+          <div id="cal-file-info"></div>
+        </div>
+      </section>
+
+      <!-- Projection scenarios -->
+      <section class="card" data-only="project" hidden>
+        <div class="card-h">
+          <h3>Future climate</h3>
+          <span class="card-tag">your scenarios</span>
+        </div>
+        <label class="drop" id="scen-drop">
+          <input type="file" accept=".csv,.txt,text/csv" id="scen-file" multiple>
+          <svg viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 19h14"/></svg>
+          <span><b>Drop scenario CSVs</b> or click to browse</span>
+          <small>One file per scenario, up to 6</small>
+        </label>
+        <details class="format">
+          <summary>File format</summary>
+          <p>Comma-separated, one row per month. Lines starting with <code>#</code> are ignored.</p>
+<pre>year,month,temperature_C,precipitation_mm
+2015,1,-17.08,66.3
+2015,2,-11.24,55.2
+…</pre>
+          <p><code>temperature_C</code>: monthly mean air temperature (°C) at the glacier's median elevation (or set the elevation after uploading).<br><code>precipitation_mm</code>: monthly total (mm water equivalent).</p>
+          <p>The model uses the historical climate up to the month before your file starts, then your file.</p>
+        </details>
+        <div class="dl-row">
+          <a class="link-btn" href="example_forcing.csv" download><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Example file</a>
+          <button class="link-btn" id="example-load" hidden><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>Load example</button>
+        </div>
+        <div id="scen-list" class="scen-list"></div>
+      </section>
+
+      <!-- Parameters (shared) -->
+      <section class="card params-card">
+        <div class="card-h">
+          <h3>Model parameters</h3>
+          <button class="text-btn" id="reset-params" title="Back to the defaults (midpoints of GO's ranges)">Reset</button>
+        </div>
+        <p class="note small">Shared by both tabs — calibrate first, then project with the same values. Double-click a slider to reset it.</p>
+        <div id="params"></div>
+      </section>
+    </aside>
+
+    <main>
+      <section class="hero" id="hero">
+        <div class="hero-text">
+          <div class="eyebrow" id="hero-eyebrow"></div>
+          <h1 id="hero-name">&nbsp;</h1>
+          <div class="hero-facts" id="hero-facts"></div>
+        </div>
+        <svg class="hero-globe" id="hero-globe" viewBox="0 0 120 120" aria-hidden="true"></svg>
+      </section>
+
+      <!-- ===================== Calibrate ===================== -->
+      <div class="tab-panel" id="panel-calibrate">
+        <div class="scores" id="scores"></div>
+
+        <section class="panel">
+          <div class="panel-h">
+            <div>
+              <h2>Mass change, 2000–2020</h2>
+              <p>Cumulative glacier-wide balance from the model (daily) against the geodetic estimate of Hugonnet et al. (2021). The shaded wedge is the 2000–2020 rate ± its uncertainty.</p>
+            </div>
+            <div class="legend">
+              <span><i class="sw line s1"></i>GO model</span>
+              <span><i class="sw diamond ink"></i>Hugonnet et al. (2021)</span>
+            </div>
+          </div>
+          <div class="chart" id="chart-mass"></div>
+        </section>
+
+        <div class="grid2">
+          <section class="panel">
+            <div class="panel-h">
+              <div>
+                <h2>The glacier, <span id="cal-map-year">2020</span></h2>
+                <p id="cal-map-desc">RGI 6 outline on shaded relief.</p>
+              </div>
+              <div class="seg small" id="cal-map-mode">
+                <button data-v="mb" aria-pressed="true">Model balance</button>
+                <button data-v="dhdt" aria-pressed="false">Observed dh/dt</button>
+                <button data-v="ice" aria-pressed="false">Ice</button>
+              </div>
+            </div>
+            <div class="map" id="map-cal"></div>
+            <div class="map-foot">
+              <div class="yr-slider"><span>2000</span><input type="range" id="cal-year" min="2000" max="2020" step="1" value="2020"><span id="cal-year-max">2020</span></div>
+              <div class="ramp" id="cal-ramp"></div>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-h">
+              <div>
+                <h2>Hypsometry &amp; balance profile</h2>
+                <p>Ice area in each elevation band (outline: 2000) and the modelled balance of the selected year; grey band: range over 2000–2020.</p>
+              </div>
+            </div>
+            <div class="chart" id="chart-profile"></div>
+          </section>
+        </div>
+
+        <div class="grid2">
+          <section class="panel">
+            <div class="panel-h">
+              <div>
+                <h2>Annual balance</h2>
+                <p id="annual-desc">Hydrological years (October–September). WGMS glaciological measurements for comparison.</p>
+              </div>
+              <div class="legend">
+                <span><i class="sw bar s1"></i>Model</span>
+                <span><i class="sw round ink"></i>WGMS</span>
+              </div>
+            </div>
+            <div class="chart" id="chart-annual"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-h">
+              <div>
+                <h2>Climate at the glacier</h2>
+                <p id="climate-desc">Annual means at the median elevation; thick line: 5-year mean.</p>
+              </div>
+            </div>
+            <div class="chart" id="chart-temp"></div>
+            <div class="chart" id="chart-prcp"></div>
+          </section>
+        </div>
+
+        <div class="panel-actions">
+          <button class="btn" id="cal-download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download calibration results (CSV)</button>
+        </div>
+      </div>
+
+      <!-- ===================== Project ===================== -->
+      <div class="tab-panel" id="panel-project" hidden>
+        <div class="empty" id="proj-empty">
+          <svg viewBox="0 0 200 120" aria-hidden="true">
+            <path class="e-mtn" d="M10 108 L70 34 L96 66 L120 40 L190 108 Z"/>
+            <path class="e-ice" d="M70 34 L83 50 L76 58 L66 50 L58 56 Z"/>
+            <path class="e-ice" d="M120 40 L133 56 L124 60 L112 50 Z"/>
+            <path class="e-line" d="M14 96 C50 92, 80 70, 110 64 S170 30, 190 22"/>
+          </svg>
+          <h2>Bring your own future</h2>
+          <p>Upload one or more monthly climate scenarios (CSV) for this glacier in the sidebar. Each one is run from 2000 with your calibrated parameters: historical climate first, then your scenario.</p>
+          <p class="note">Not sure of the format? Download the example file — a CMIP6 SSP2-4.5 projection for Hintereisferner, bias-corrected to ERA5.</p>
+        </div>
+
+        <div id="proj-content" hidden>
+          <div class="scores" id="proj-summary"></div>
+
+          <section class="panel">
+            <div class="panel-h">
+              <div>
+                <h2 id="proj-title">Ice volume</h2>
+                <p id="proj-desc">Click the chart to choose the year shown on the map.</p>
+              </div>
+              <div class="seg small" id="proj-metric">
+                <button data-v="volume" aria-pressed="true">Volume</button>
+                <button data-v="area" aria-pressed="false">Area</button>
+                <button data-v="mb" aria-pressed="false">Balance</button>
+                <button data-v="ela" aria-pressed="false">ELA</button>
+                <button data-v="temp" aria-pressed="false">Temperature</button>
+                <button data-v="prcp" aria-pressed="false">Precipitation</button>
+              </div>
+            </div>
+            <div class="legend" id="proj-legend"></div>
+            <div class="chart" id="chart-proj"></div>
+          </section>
+
+          <div class="grid2">
+            <section class="panel">
+              <div class="panel-h">
+                <div>
+                  <h2>The glacier, <span id="proj-map-year">2100</span></h2>
+                  <p id="proj-map-desc"></p>
+                </div>
+                <div class="map-controls">
+                  <select id="proj-map-scen" aria-label="Scenario shown on the map"></select>
+                  <div class="seg small" id="proj-map-mode">
+                    <button data-v="ice" aria-pressed="true">Ice</button>
+                    <button data-v="mb" aria-pressed="false">Balance</button>
+                  </div>
+                </div>
+              </div>
+              <div class="map" id="map-proj"></div>
+              <div class="map-foot">
+                <div class="yr-slider">
+                  <button class="play" id="proj-play" title="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+                  <span id="proj-year-min">2000</span><input type="range" id="proj-year" min="2000" max="2100" step="1" value="2100"><span id="proj-year-max">2100</span>
+                </div>
+                <div class="ramp" id="proj-ramp"></div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-h">
+                <div>
+                  <h2>Hypsometry &amp; balance profile</h2>
+                  <p>Ice area by elevation in the selected year (outline: 2000) and that year's balance profile; grey band: range over the whole run.</p>
+                </div>
+              </div>
+              <div class="chart" id="chart-proj-profile"></div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <div class="panel-h">
+              <div>
+                <h2>Summary</h2>
+                <p>Percentages are of the 2000 ice volume (RGI 6 outline with the Farinotti et al., 2019 thickness).</p>
+              </div>
+              <button class="btn" id="proj-download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download results (CSV)</button>
+            </div>
+            <div class="table-wrap"><table class="tbl" id="proj-table"></table></div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="foot">
+        <p>GO model: Giesen &amp; Oerlemans (2012) energy balance with volume–area scaling, as in GO-VA (James et al., 2026). Outlines: RGI 6.0. Thickness: Farinotti et al. (2019). DEM and grids: OGGM. Climate: ERA5. Geodetic balance: Hugonnet et al. (2021). Glaciological balance: WGMS (2026). <a href="#" id="about-link">More about the model and data →</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Glacier picker -->
+  <dialog id="glacier-dialog" class="dialog wide">
+    <div class="dlg-h">
+      <div>
+        <h2>Choose a reference glacier</h2>
+        <p>WGMS reference glaciers with long mass-balance records. Click a dot or a name.</p>
+      </div>
+      <button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="picker">
+      <div class="world" id="world"></div>
+      <div class="picker-list">
+        <input type="search" id="glacier-search" placeholder="Search by name, country or region" autocomplete="off">
+        <div id="glacier-list" class="glist"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- About -->
+  <dialog id="about-dialog" class="dialog">
+    <div class="dlg-h">
+      <div><h2>About the model</h2><p>What happens when you move a slider.</p></div>
+      <button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="about">
+      <h3>1 · Daily surface energy balance</h3>
+      <p>The glacier is split into elevation bands. Every day, the air temperature in each band is the forcing temperature at the median elevation, lapse-adjusted by 6.5 K km⁻¹. The energy available for melt is</p>
+      <p class="eq">Q = max(0, ψ + (1 − α) · τ · S<sub>TOA</sub>)</p>
+      <p>where S<sub>TOA</sub> is the top-of-atmosphere sunshine for that day and latitude, <b>τ</b> the atmospheric transmissivity and α the surface albedo. ψ lumps together the turbulent and long-wave heat fluxes:</p>
+      <p class="eq">ψ = ψ<sub>min</sub> &nbsp; if T &lt; T<sub>tip</sub>, &nbsp;&nbsp; ψ = ψ<sub>min</sub> + c · (T − T<sub>tip</sub>) &nbsp; otherwise</p>
+      <p>Fresh snow has an albedo of 0.9 that decays towards the firn value (0.55) over ~22 days without snowfall; once the snow has gone, the surface takes the <b>bare-ice albedo</b>. Precipitation multiplied by <b>k<sub>p</sub></b> falls as snow where T &lt; <b>T<sub>snow</sub></b>. Some meltwater refreezes in cold snow, depending on a subsurface temperature that is reset each autumn.</p>
+      <h3>2 · Volume–area scaling</h3>
+      <p>At the end of each hydrological year (30 September), the glacier-wide balance B changes the ice volume, and the area follows from volume–area scaling:</p>
+      <p class="eq">V<sub>t+1</sub> = V<sub>t</sub> + (ρ<sub>w</sub>/ρ<sub>i</sub>) · A<sub>t</sub> · B<sub>t</sub>, &nbsp;&nbsp; A<sub>t+1</sub> = (V<sub>t+1</sub> / c)<sup>1/γ</sup></p>
+      <p>with c fixed by the initial volume and area. Area is removed from (or added to) the lowest elevation bands, so the terminus retreats or advances. On the map, the remaining ice in each band is drawn on its highest pixels.</p>
+      <h3>3 · Data</h3>
+      <ul>
+        <li><b>Outline &amp; geometry</b>: RGI 6.0 outline, binned into elevation bands by OGGM (v1.6) with the Farinotti et al. (2019) consensus thickness. The outline is treated as the state at the start of 2000 (outline years are listed under the glacier name).</li>
+        <li><b>Climate</b>: ERA5 monthly 2 m temperature and precipitation (Hersbach et al., 2020) at the nearest grid cell (OGGM's glacier-cell extraction), 1940–2025. Monthly values are interpolated to daily temperature and spread evenly for precipitation.</li>
+        <li><b>Calibration target</b>: glacier-wide geodetic mass balance of Hugonnet et al. (2021), 2000–2010, 2010–2020 and 2000–2020, with 1σ uncertainties.</li>
+        <li><b>Glaciological balances</b>: WGMS Fluctuations of Glaciers database (2026).</li>
+        <li><b>Model</b>: a JavaScript port of the GO-VA model (Giesen &amp; Oerlemans, 2012; James et al., 2026), checked against the MATLAB implementation to machine precision. Spin-up: five years (1995–1999) with fixed geometry.</li>
+      </ul>
+      <h3>Limitations worth discussing</h3>
+      <ul>
+        <li>Volume–area scaling has no ice flow: the glacier responds to a change in volume immediately, rather than over decades.</li>
+        <li>Different parameter combinations can fit the same observations equally well (equifinality) but diverge in the future.</li>
+        <li>One reanalysis grid cell represents the climate of the whole glacier.</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/forcing.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
