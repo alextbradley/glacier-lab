@@ -212,7 +212,6 @@
         path += 'Z';
       }
       let html = `<defs><clipPath id="clip-${this._id || (this._id = Math.random().toString(36).slice(2))}"><path d="${path}" clip-rule="evenodd"/></clipPath></defs>`;
-      html += `<path class="outline" d="${path}" fill="none"/>`;
 
       const st = this.state;
       if (st && Number.isFinite(st.ela) && root.d3 && st.mode !== 'dhdt') {
