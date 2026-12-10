@@ -56,7 +56,7 @@ year,month,temperature_C,precipitation_mm
 | `glaciers.csv` | glacier list (WGMS reference glaciers) |
 | `data/rgi/rgi62_stats.csv` | RGI 6 attributes |
 | `data/geometry/*_geometry.csv` | elevation bands, thickness |
-| `data/oggm/<RGIId>/` | DEM, glacier mask, Hugonnet dh/dt grid, RGI 6 outline |
+| `data/oggm/<RGIId>/` | DEM grid, glacier mask, RGI 6 outline (stored but not currently displayed) |
 | `data/era5/*flat*.nc` | ERA5 monthly t2m and tp (OGGM flattened) |
 | `data/hugonnet/hugonnet_2021_ds_rgi60_pergla_rates_10_20_worldwide.csv` | calibration target |
 | `mb_data/*_mbdata.csv` | WGMS glaciological balances |
@@ -76,7 +76,6 @@ css/style.css        styles (light and dark)
 js/model.js          GO-VA model (SEB + volume-area scaling)
 js/forcing.js        CSV parsing, gap filling, lapse shift, bias correction
 js/charts.js         D3 charts
-js/map.js            shaded-relief glacier map
 js/app.js            state and UI
 data/                generated glacier data (about 5 MB)
 example_forcing.csv  example scenario file

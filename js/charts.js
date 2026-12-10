@@ -115,7 +115,7 @@
     }
     if (obs.length) {
       const o = obs[obs.length - 1];
-      g.append('text').attr('class', 'dlabel ink').attr('x', x(new Date(o.t)) - 12).attr('y', y(o.v - o.e) + 16).attr('text-anchor', 'end')
+      g.append('text').attr('class', 'dlabel ink').attr('x', x(new Date(o.t))).attr('y', y(o.v + o.e) - 10).attr('text-anchor', 'end')
         .text('Hugonnet et al. (2021)');
     }
 

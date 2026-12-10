@@ -137,33 +137,15 @@
           <section class="panel">
             <div class="panel-h">
               <div>
-                <h2>The glacier, <span id="cal-map-year">2020</span></h2>
-                <p id="cal-map-desc">Modelled ice on shaded relief.</p>
-              </div>
-              <div class="seg small" id="cal-map-mode">
-                <button data-v="mb" aria-pressed="true">Model balance</button>
-                <button data-v="dhdt" aria-pressed="false">Observed dh/dt</button>
-                <button data-v="ice" aria-pressed="false">Ice</button>
-              </div>
-            </div>
-            <div class="map" id="map-cal"></div>
-            <div class="map-foot">
-              <div class="yr-slider"><span>2000</span><input type="range" id="cal-year" min="2000" max="2020" step="1" value="2020"><span id="cal-year-max">2020</span></div>
-              <div class="ramp" id="cal-ramp"></div>
-            </div>
-          </section>
-          <section class="panel">
-            <div class="panel-h">
-              <div>
-                <h2>Hypsometry &amp; balance profile</h2>
+                <h2>Hypsometry &amp; balance profile, <span id="cal-map-year">2020</span></h2>
                 <p>Ice area in each elevation band (outline: 2000) and the modelled balance of the selected year; grey band: range over 2000–2020.</p>
               </div>
             </div>
             <div class="chart" id="chart-profile"></div>
+            <div class="map-foot">
+              <div class="yr-slider"><span>2000</span><input type="range" id="cal-year" min="2000" max="2020" step="1" value="2020" aria-label="Year shown in the profile"><span id="cal-year-max">2020</span></div>
+            </div>
           </section>
-        </div>
-
-        <div class="grid2">
           <section class="panel">
             <div class="panel-h">
               <div>
@@ -177,17 +159,20 @@
             </div>
             <div class="chart" id="chart-annual"></div>
           </section>
-          <section class="panel">
-            <div class="panel-h">
-              <div>
-                <h2>Climate at the glacier</h2>
-                <p id="climate-desc">Annual means at the median elevation; thick line: 5-year mean.</p>
-              </div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-h">
+            <div>
+              <h2>Climate at the glacier</h2>
+              <p id="climate-desc">Annual means at the median elevation; thick line: 5-year mean.</p>
             </div>
+          </div>
+          <div class="grid2">
             <div class="chart" id="chart-temp"></div>
             <div class="chart" id="chart-prcp"></div>
-          </section>
-        </div>
+          </div>
+        </section>
 
         <div class="panel-actions">
           <button class="btn" id="cal-download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download calibration results (CSV)</button>
@@ -215,7 +200,7 @@
             <div class="panel-h">
               <div>
                 <h2 id="proj-title">Ice volume</h2>
-                <p id="proj-desc">Click the chart to choose the year shown on the map.</p>
+                <p id="proj-desc">Click the chart to choose the year shown in the profile.</p>
               </div>
               <div class="seg small" id="proj-metric">
                 <button data-v="volume" aria-pressed="true">Volume</button>
@@ -230,40 +215,23 @@
             <div class="chart" id="chart-proj"></div>
           </section>
 
-          <div class="grid2">
-            <section class="panel">
-              <div class="panel-h">
-                <div>
-                  <h2>The glacier, <span id="proj-map-year">2100</span></h2>
-                  <p id="proj-map-desc"></p>
-                </div>
-                <div class="map-controls">
-                  <select id="proj-map-scen" aria-label="Scenario shown on the map"></select>
-                  <div class="seg small" id="proj-map-mode">
-                    <button data-v="ice" aria-pressed="true">Ice</button>
-                    <button data-v="mb" aria-pressed="false">Balance</button>
-                  </div>
-                </div>
+          <section class="panel">
+            <div class="panel-h">
+              <div>
+                <h2>Hypsometry &amp; balance profile, <span id="proj-map-year">2100</span></h2>
+                <p id="proj-map-desc"></p>
               </div>
-              <div class="map" id="map-proj"></div>
-              <div class="map-foot">
-                <div class="yr-slider">
-                  <button class="play" id="proj-play" title="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-                  <span id="proj-year-min">2000</span><input type="range" id="proj-year" min="2000" max="2100" step="1" value="2100"><span id="proj-year-max">2100</span>
-                </div>
-                <div class="ramp" id="proj-ramp"></div>
+              <div class="map-controls">
+                <select id="proj-map-scen" aria-label="Scenario shown in the profile"></select>
               </div>
-            </section>
-            <section class="panel">
-              <div class="panel-h">
-                <div>
-                  <h2>Hypsometry &amp; balance profile</h2>
-                  <p>Ice area by elevation in the selected year (outline: 2000) and that year's balance profile; grey band: range over the whole run.</p>
-                </div>
+            </div>
+            <div class="chart" id="chart-proj-profile"></div>
+            <div class="map-foot">
+              <div class="yr-slider">
+                <span id="proj-year-min">2000</span><input type="range" id="proj-year" min="2000" max="2100" step="1" value="2100" aria-label="Year shown in the profile"><span id="proj-year-max">2100</span>
               </div>
-              <div class="chart" id="chart-proj-profile"></div>
-            </section>
-          </div>
+            </div>
+          </section>
 
           <section class="panel">
             <div class="panel-h">
@@ -343,7 +311,6 @@
   <script src="js/model.js"></script>
   <script src="js/forcing.js"></script>
   <script src="js/charts.js"></script>
-  <script src="js/map.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

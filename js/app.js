@@ -255,7 +255,6 @@
     S.calYear = Math.min(S.calYear, CAL_END);
 
     store.set('last', rgiid);
-    maps.forEach(m => m.setGlacier(data.grid, S.geom, isDark()));
     renderHero();
     renderSources();
     renderScenarioList();
@@ -601,14 +600,6 @@
     const a0 = Array.from(out.binArea.subarray(0, nb));
     const a = Array.from(out.binArea.subarray(k * nb, (k + 1) * nb));
     const b = Array.from(out.binMB.subarray(k * nb, (k + 1) * nb));
-    const mode = S.calMapMode;
-    mapCal.update({ a0, a, mb: b, ela: out.ela[k], mode, lim: MB_LIM, label: mode === 'dhdt' ? '2000–2020' : String(yr) });
-    const areaPct = out.area[k] / out.area[0] * 100;
-    $('#cal-map-desc').innerHTML = mode === 'dhdt'
-      ? 'Observed surface elevation change 2000–2020 (Hugonnet et al., 2021), m a⁻¹. Thinning (red) is strongest near the terminus.'
-      : `Modelled ice at the end of ${yr - 1}/${String(yr).slice(2)}: ${num(out.area[k] / 1e6, 2)} km² (${areaPct.toFixed(0)}% of 2000). `
-        + (mode === 'mb' ? 'Colour: that year\'s surface balance; dashed: ELA.' : 'Pale: ice lost since 2000.');
-    renderRamp('#cal-ramp', mode, mode === 'dhdt' ? 'm a⁻¹' : 'm w.e.');
 
     const pr = profileRange(out, 1);
     Charts.profileChart($('#chart-profile'), { z: Array.from(S.geom.z), a0, a, b, bmin: pr.bmin, bmax: pr.bmax, ela: out.ela[k], year: yr });
@@ -645,18 +636,6 @@
     let sxy = 0, sxx = 0, syy = 0;
     for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; }
     return sxy / Math.sqrt(sxx * syy);
-  }
-
-  function renderRamp(sel, mode, unit) {
-    const el = $(sel);
-    if (mode === 'ice') {
-      el.innerHTML = `<span class="key"><i class="chip" style="background:${isDark() ? '#cddce2' : '#eef3f5'}"></i>Ice</span>`
-        + `<span class="key"><i class="chip lost"></i>Lost since 2000</span>`;
-      return;
-    }
-    const stops = MapColors.DIV_LIGHT.map((c, i, a) => `rgb(${c.join(',')}) ${(i / (a.length - 1) * 100).toFixed(0)}%`).join(',');
-    el.innerHTML = `<span>−${MB_LIM}</span><i class="bar" style="background:linear-gradient(90deg,${stops})"></i><span>+${MB_LIM} ${unit}</span>`
-      + (mode === 'mb' ? `<span class="key"><i class="chip lost"></i>Lost</span>` : '');
   }
 
   // ------------------------------------------------------------------ render: projections
@@ -733,7 +712,7 @@
     });
     $('#proj-legend').innerHTML = series.map(s => `<span><i class="sw line ${s.cls}"></i>${esc(s.name)}</span>`).join('')
       + `<span><i class="sw line ref"></i>${refS.name}</span>`;
-    $('#proj-desc').textContent = `Each scenario runs from 2000 with the parameters in the sidebar: ${baseLabel()} until the month before the scenario starts, then the scenario. Click the chart to choose the map year.`;
+    $('#proj-desc').textContent = `Each scenario runs from 2000 with the parameters in the sidebar: ${baseLabel()} until the month before the scenario starts, then the scenario. Click the chart to choose the year shown in the profile.`;
 
     // Map
     const selEl = $('#proj-map-scen');
@@ -749,11 +728,9 @@
     const a = Array.from(o.binArea.subarray(k * nb, (k + 1) * nb));
     const b = k >= 1 ? Array.from(o.binMB.subarray(k * nb, (k + 1) * nb)) : null;
     const vol = o.vol[k] / o.V0 * 100;
-    mapProj.update({ a0, a, mb: b, ela: k >= 1 ? o.ela[k] : NaN, mode: S.projMapMode, lim: MB_LIM, label: String(yr) });
     const adv = a.some((v, i) => v > a0[i] * 1.0001);
     $('#proj-map-desc').innerHTML = `${esc(mapRun.sc.name)}: ${num(o.area[k] / 1e6, 2)} km² of ice, ${vol.toFixed(0)}% of the 2000 volume.`
-      + (adv ? ' The glacier has advanced beyond its 2000 outline (not drawn).' : '');
-    renderRamp('#proj-ramp', S.projMapMode, 'm w.e.');
+      + (adv ? ' The glacier has advanced below its 2000 terminus.' : '');
     const pr = mapRun._pr || (mapRun._pr = profileRange(o, 1));
     Charts.profileChart($('#chart-proj-profile'), { z: Array.from(S.geom.z), a0, a, b: b || new Array(nb).fill(NaN), bmin: pr.bmin, bmax: pr.bmax, ela: k >= 1 ? o.ela[k] : NaN, year: Math.max(yr, 2000) });
 
@@ -782,18 +759,6 @@
 
   function stopPlay() {
     if (S.playing) { clearInterval(S.playing); S.playing = null; }
-    $('#proj-play').innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-  }
-  function togglePlay() {
-    if (S.playing) { stopPlay(); return; }
-    const max = +$('#proj-year').max;
-    if (S.projYear >= max) S.projYear = 2000;
-    $('#proj-play').innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-    S.playing = setInterval(() => {
-      if (S.projYear >= max) { stopPlay(); return; }
-      S.projYear++;
-      render();
-    }, 110);
   }
 
   // ------------------------------------------------------------------ render
@@ -915,7 +880,6 @@
 
   // ------------------------------------------------------------------ wiring
 
-  let mapCal, mapProj;
   const maps = [];
 
   function setView(v, quiet) {
@@ -986,20 +950,9 @@
     });
 
     $('#cal-year').addEventListener('input', ev => { S.calYear = +ev.target.value; schedule(); });
-    $$('#cal-map-mode button').forEach(b => b.addEventListener('click', () => {
-      S.calMapMode = b.dataset.v;
-      $$('#cal-map-mode button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      schedule();
-    }));
     $$('#proj-metric button').forEach(b => b.addEventListener('click', () => { S.projMetric = b.dataset.v; schedule(); }));
     $('#proj-year').addEventListener('input', ev => { S.projYear = +ev.target.value; stopPlay(); schedule(); });
     $('#proj-map-scen').addEventListener('change', ev => { S.projMapScen = ev.target.value; schedule(); });
-    $$('#proj-map-mode button').forEach(b => b.addEventListener('click', () => {
-      S.projMapMode = b.dataset.v;
-      $$('#proj-map-mode button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      schedule();
-    }));
-    $('#proj-play').addEventListener('click', togglePlay);
     $('#cal-download').addEventListener('click', () => { if (S.cal) download(`${slug(S.data.meta.name)}_calibration.csv`, calCSV()); });
     $('#proj-download').addEventListener('click', () => { if (S.proj) download(`${slug(S.data.meta.name)}_projections.csv`, projCSV()); });
 
@@ -1010,9 +963,6 @@
   async function init() {
     initTheme();
     setView(store.get('view') || 'simple', true);
-    mapCal = new GlacierMap($('#map-cal'));
-    mapProj = new GlacierMap($('#map-proj'));
-    maps.push(mapCal, mapProj);
     buildParams();
     wire();
     try { await loadIndex(); }
